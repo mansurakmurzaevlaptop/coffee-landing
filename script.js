@@ -54,7 +54,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   const STORAGE_KEY = 'brewpoint:bookings';
   // Адрес Cloudflare Worker, который пересылает брони в Telegram (см. worker.js).
   // Пока строка пустая, бронь сохраняется только в браузере гостя.
-  const BOOKING_ENDPOINT = '';
+  const BOOKING_ENDPOINT = 'https://brewpoint.mansurakmurzaevlaptop.workers.dev';
 
   // Столики: форма, число мест, расположение; x/y — координаты в системе viewBox схемы (800×560)
   const TABLES = [
