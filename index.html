@@ -22,7 +22,7 @@
         <a href="#features">Преимущества</a>
         <a href="#gallery">Галерея</a>
         <a href="#reviews">Отзывы</a>
-        <a href="#contacts" class="btn btn--small">Забронировать</a>
+        <a href="#booking" class="btn btn--small">Забронировать</a>
       </nav>
       <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
         <span></span><span></span><span></span>
@@ -37,7 +37,7 @@
         <p class="eyebrow">Specialty coffee · Алматы</p>
         <h1>Остановись на&nbsp;чашку хорошего кофе</h1>
         <p class="hero__text">Свежая обжарка, домашняя выпечка и атмосфера, в которой хочется остаться подольше.</p>
-        <a href="#contacts" class="btn">Забронировать столик</a>
+        <a href="#booking" class="btn">Забронировать столик</a>
       </div>
     </section>
 
@@ -131,33 +131,113 @@
       </div>
     </section>
 
-    <!-- Контакты и бронь -->
-    <section class="section section--alt" id="contacts">
+    <!-- Бронирование столика: интерактивная схема зала -->
+    <section class="section section--alt" id="booking">
       <div class="container reveal">
-        <h2 class="center">Контакты и бронирование</h2>
+        <h2 class="center">Бронирование столика</h2>
+        <p class="lead center">Выберите дату, время и число гостей, затем отметьте свободный столик на схеме зала.</p>
+
+        <div class="booking">
+          <!-- Параметры брони -->
+          <div class="booking__controls">
+            <div class="field">
+              <label for="bkDate">Дата</label>
+              <input type="date" id="bkDate">
+            </div>
+            <div class="field">
+              <span class="label" id="guestsLabel">Гостей</span>
+              <div class="stepper" role="group" aria-labelledby="guestsLabel">
+                <button type="button" id="guestsMinus" aria-label="Меньше гостей">−</button>
+                <output id="guestsOut">2</output>
+                <button type="button" id="guestsPlus" aria-label="Больше гостей">+</button>
+              </div>
+            </div>
+            <div class="field field--wide">
+              <span class="label" id="timeLabel">Время</span>
+              <div class="slots" id="bkSlots" role="radiogroup" aria-labelledby="timeLabel"></div>
+            </div>
+          </div>
+
+          <!-- Легенда -->
+          <ul class="legend">
+            <li><i class="dot dot--free"></i>Свободен</li>
+            <li><i class="dot dot--busy"></i>Занят</li>
+            <li><i class="dot dot--selected"></i>Выбран</li>
+            <li><i class="dot dot--disabled"></i>Мало мест</li>
+          </ul>
+
+          <!-- Схема зала (столики рисуются скриптом в #tablesLayer) -->
+          <div class="hall" id="hall">
+            <svg class="hall__svg" id="hallSvg" viewBox="0 0 800 560" role="group" aria-label="Схема зала кофейни">
+              <!-- Пол и стены -->
+              <rect class="hall__floor" x="20" y="20" width="760" height="500" rx="18"/>
+              <rect class="hall__walls" x="20" y="20" width="760" height="500" rx="18"/>
+
+              <!-- Вход -->
+              <rect class="hall__gap" x="110" y="512" width="80" height="16"/>
+              <path class="hall__door" d="M190 520A80 80 0 0 0 110 440M110 520V440"/>
+              <text class="hall__label" x="150" y="548">Вход</text>
+
+              <!-- Окна -->
+              <g class="hall__windows">
+                <rect x="50" y="14" width="120" height="12" rx="3"/>
+                <rect x="210" y="14" width="120" height="12" rx="3"/>
+                <rect x="370" y="14" width="120" height="12" rx="3"/>
+                <rect x="530" y="14" width="160" height="12" rx="3"/>
+                <rect x="14" y="215" width="12" height="110" rx="3"/>
+                <path d="M110 14v12M270 14v12M430 14v12M610 14v12M14 270h12"/>
+              </g>
+
+              <!-- Барная стойка и стулья -->
+              <g class="hall__bar">
+                <rect x="712" y="180" width="56" height="300" rx="14"/>
+                <text transform="translate(740 330) rotate(90)">БАРНАЯ СТОЙКА</text>
+                <circle class="hall__stool" cx="686" cy="205" r="11"/>
+                <circle class="hall__stool" cx="686" cy="245" r="11"/>
+                <circle class="hall__stool" cx="686" cy="285" r="11"/>
+                <circle class="hall__stool" cx="686" cy="325" r="11"/>
+                <circle class="hall__stool" cx="686" cy="365" r="11"/>
+                <circle class="hall__stool" cx="686" cy="405" r="11"/>
+                <circle class="hall__stool" cx="686" cy="445" r="11"/>
+              </g>
+
+              <!-- Декор -->
+              <g class="hall__plant"><circle cx="55" cy="485" r="17"/><circle cx="55" cy="485" r="8"/></g>
+              <g class="hall__plant"><circle cx="745" cy="140" r="17"/><circle cx="745" cy="140" r="8"/></g>
+
+              <g id="tablesLayer"></g>
+            </svg>
+            <div class="tooltip" id="tooltip" role="tooltip"></div>
+          </div>
+
+          <!-- Итог выбора -->
+          <div class="booking__bar">
+            <p id="bkStatus" aria-live="polite"></p>
+            <div class="booking__actions">
+              <button type="button" class="btn btn--ghost" id="bkCancel" hidden>Отменить мои брони</button>
+              <button type="button" class="btn" id="bkContinue" hidden>Продолжить</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Контакты -->
+    <section class="section" id="contacts">
+      <div class="container reveal">
+        <h2 class="center">Контакты</h2>
         <div class="contacts">
           <div>
             <address>
               <p><strong>Адрес:</strong> г. Алматы, ул. Пример, 10</p>
               <p><strong>Телефон:</strong> <a href="tel:+77001234567">+7 700 123 45 67</a></p>
-              <p><strong>Часы работы:</strong> ежедневно 08:00 — 22:00</p>
+              <p><strong>Часы работы:</strong> ежедневно 09:00 — 22:00</p>
             </address>
-            <iframe class="map" title="Карта: Brew Point"
-              src="https://yandex.ru/map-widget/v1/?ll=76.945465%2C43.238293&z=14&pt=76.945465,43.238293,pm2rdm"
-              loading="lazy" allowfullscreen></iframe>
+            <a href="#booking" class="btn">Забронировать столик</a>
           </div>
-
-          <form class="form" id="bookingForm" novalidate>
-            <h3>Забронировать столик</h3>
-            <div class="field"><label for="name">Имя</label><input type="text" id="name" name="name" placeholder="Ваше имя"><small class="error"></small></div>
-            <div class="field"><label for="phone">Телефон</label><input type="tel" id="phone" name="phone" placeholder="+7 700 123 45 67"><small class="error"></small></div>
-            <div class="field-row">
-              <div class="field"><label for="date">Дата</label><input type="date" id="date" name="date"><small class="error"></small></div>
-              <div class="field"><label for="time">Время</label><input type="time" id="time" name="time"><small class="error"></small></div>
-            </div>
-            <button type="submit" class="btn btn--full">Отправить заявку</button>
-            <p class="form__success" id="formSuccess" hidden></p>
-          </form>
+          <iframe class="map" title="Карта: Brew Point"
+            src="https://yandex.ru/map-widget/v1/?ll=76.945465%2C43.238293&z=14&pt=76.945465,43.238293,pm2rdm"
+            loading="lazy" allowfullscreen></iframe>
         </div>
       </div>
     </section>
@@ -170,6 +250,26 @@
       <p>© <span id="year"></span> Brew Point. Все права защищены.</p>
     </div>
   </footer>
+
+  <!-- Модальное окно подтверждения брони -->
+  <dialog class="modal" id="bookModal" aria-labelledby="modalTitle">
+    <div class="modal__box">
+      <button type="button" class="modal__close" data-close aria-label="Закрыть">×</button>
+      <form id="modalForm" novalidate>
+        <h3 id="modalTitle"></h3>
+        <p class="modal__meta" id="modalMeta"></p>
+        <div class="field"><label for="bkName">Имя</label><input type="text" id="bkName" placeholder="Ваше имя" autocomplete="given-name"><small class="error"></small></div>
+        <div class="field"><label for="bkPhone">Телефон</label><input type="tel" id="bkPhone" placeholder="+7 (700) 123-45-67" inputmode="tel" autocomplete="tel"><small class="error"></small></div>
+        <button type="submit" class="btn btn--full">Подтвердить бронь</button>
+      </form>
+      <div class="modal__done" id="modalDone" hidden>
+        <span class="modal__check" aria-hidden="true">✓</span>
+        <h3>Столик забронирован</h3>
+        <p id="modalDoneText"></p>
+        <button type="button" class="btn btn--full" data-close>Отлично</button>
+      </div>
+    </div>
+  </dialog>
 
   <script src="script.js"></script>
 </body>
