@@ -52,6 +52,9 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   const HOURS = Array.from({ length: 13 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`); // слоты 09:00–21:00
   const MAX_GUESTS = 6;
   const STORAGE_KEY = 'brewpoint:bookings';
+  // Адрес Cloudflare Worker, который пересылает брони в Telegram (см. worker.js).
+  // Пока строка пустая, бронь сохраняется только в браузере гостя.
+  const BOOKING_ENDPOINT = '';
 
   // Столики: форма, число мест, расположение; x/y — координаты в системе viewBox схемы (800×560)
   const TABLES = [
@@ -74,7 +77,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
         continueBtn = $('bkContinue'), cancelBtn = $('bkCancel'), modal = $('bookModal'),
         modalForm = $('modalForm'), modalTitle = $('modalTitle'), modalMeta = $('modalMeta'),
         modalDone = $('modalDone'), modalDoneText = $('modalDoneText'),
-        nameInput = $('bkName'), phoneInput = $('bkPhone');
+        nameInput = $('bkName'), phoneInput = $('bkPhone'), modalError = $('modalError');
   if (!svgEl) return;
 
   /* ---------- Утилиты ---------- */
@@ -308,6 +311,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     [nameInput, phoneInput].forEach(i => setError(i, ''));
     modalForm.hidden = false;
     modalDone.hidden = true;
+    modalError.hidden = true;
     modalTitle.textContent = `Столик №${t.id}`;
     modalMeta.textContent = `${prettyDate(state.date)}, ${state.time} · ${guestsText(state.guests)}\n${seatsText(t.seats)}, ${t.place}`;
     modal.showModal();
@@ -348,19 +352,44 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   nameInput.addEventListener('input', () => { if (nameInput.closest('.field').classList.contains('has-error')) setError(nameInput, validateName(nameInput.value)); });
   phoneInput.addEventListener('input', () => { if (phoneInput.closest('.field').classList.contains('has-error')) setError(phoneInput, validatePhone(phoneInput.value)); });
 
-  modalForm.addEventListener('submit', e => {
+  // Отправка заявки на сервер; при ошибке выбрасывает исключение
+  async function sendBooking(payload) {
+    if (!BOOKING_ENDPOINT) return;
+    const res = await fetch(BOOKING_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  }
+
+  const submitBtn = modalForm.querySelector('[type="submit"]');
+  modalForm.addEventListener('submit', async e => {
     e.preventDefault();
     const okName = setError(nameInput, validateName(nameInput.value));
     const okPhone = setError(phoneInput, validatePhone(phoneInput.value));
     if (!okName || !okPhone || !modalTable) return;
 
-    // Сохраняем бронь: слот «дата|время» + номер стола
-    const key = slotKey();
+    // Фиксируем данные брони до запроса
+    const t = modalTable, key = slotKey(), { date, time, guests } = state;
+    const name = nameInput.value.trim(), phone = phoneInput.value;
+
+    modalError.hidden = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Отправляем…';
+    try {
+      await sendBooking({ name, phone, date, time, guests, table: t.id, seats: t.seats, place: t.place });
+    } catch (err) {
+      modalError.textContent = 'Не удалось отправить бронь. Проверьте интернет и попробуйте ещё раз или позвоните нам.';
+      modalError.hidden = false;
+      return;
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Подтвердить бронь';
+    }
+
+    // Успех: столик становится занятым для этого слота
     bookings[key] = bookings[key] || {};
-    bookings[key][modalTable.id] = { name: nameInput.value.trim(), phone: phoneInput.value, guests: state.guests, createdAt: Date.now() };
+    bookings[key][t.id] = { name, phone, guests, createdAt: Date.now() };
     saveBookings();
 
-    modalDoneText.textContent = `${nameInput.value.trim()}, столик №${modalTable.id} ждёт вас ${prettyDate(state.date)} в ${state.time}. Если планы изменятся, позвоните нам.`;
+    modalDoneText.textContent = `${name}, столик №${t.id} ждёт вас ${prettyDate(date)} в ${time}. Если планы изменятся, позвоните нам.`;
     modalForm.hidden = true;
     modalDone.hidden = false;
     state.selected = null;

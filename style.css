@@ -292,3 +292,7 @@ body { overflow-x: hidden; }
 @media (max-width: 480px) {
   .booking__controls { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Ошибка отправки брони и состояние кнопки */
+.modal__error { margin-bottom: 1rem; padding: .7rem 1rem; border-radius: 10px; background: #fdecea; color: #c0392b; font-size: .9rem; }
+.btn:disabled { opacity: .6; cursor: wait; transform: none; }
