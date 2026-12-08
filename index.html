@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brew Point — кофейня в Алматы</title>
+  <meta name="description" content="Brew Point — уютная кофейня: свежеобжаренный кофе, десерты и чай.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Шапка -->
+  <header class="header" id="header">
+    <div class="container header__inner">
+      <a href="#home" class="logo">Brew<span>Point</span></a>
+      <nav class="nav" id="nav" aria-label="Основное меню">
+        <a href="#about">О нас</a>
+        <a href="#menu">Меню</a>
+        <a href="#features">Преимущества</a>
+        <a href="#gallery">Галерея</a>
+        <a href="#reviews">Отзывы</a>
+        <a href="#contacts" class="btn btn--small">Забронировать</a>
+      </nav>
+      <button class="burger" id="burger" aria-label="Открыть меню" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero" id="home">
+      <div class="container hero__content">
+        <p class="eyebrow">Specialty coffee · Алматы</p>
+        <h1>Остановись на&nbsp;чашку хорошего кофе</h1>
+        <p class="hero__text">Свежая обжарка, домашняя выпечка и атмосфера, в которой хочется остаться подольше.</p>
+        <a href="#contacts" class="btn">Забронировать столик</a>
+      </div>
+    </section>
+
+    <!-- О нас -->
+    <section class="section" id="about">
+      <div class="container about reveal">
+        <img src="https://images.unsplash.com/photo-1442512595331-e89e73853f31?auto=format&fit=crop&w=900&q=80" alt="Интерьер кофейни Brew Point" loading="lazy">
+        <div>
+          <h2>О нас</h2>
+          <p>Brew Point открылся в 2019 году как маленькая точка с одной кофемашиной. Сегодня это место, куда приходят за зёрнами с лучших ферм мира и за теплом.</p>
+          <p>Мы сами обжариваем кофе небольшими партиями, печём десерты каждое утро и не торопим гостей.</p>
+          <ul class="stats">
+            <li><strong>5 лет</strong> на рынке</li>
+            <li><strong>12</strong> сортов зерна</li>
+            <li><strong>20 000+</strong> чашек в месяц</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Меню с вкладками -->
+    <section class="section section--alt" id="menu">
+      <div class="container reveal">
+        <h2 class="center">Наше меню</h2>
+        <div class="tabs" role="tablist">
+          <button class="tab is-active" role="tab" aria-selected="true" data-tab="coffee">Кофе</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="desserts">Десерты</button>
+          <button class="tab" role="tab" aria-selected="false" data-tab="tea">Чай</button>
+        </div>
+
+        <div class="panel is-active" id="coffee" role="tabpanel">
+          <article class="card"><div class="card__row"><h3>Эспрессо</h3><span class="price">900 ₸</span></div><p>Насыщенный, с плотной кремой и шоколадным послевкусием.</p></article>
+          <article class="card"><div class="card__row"><h3>Капучино</h3><span class="price">1 400 ₸</span></div><p>Классика: двойной эспрессо и нежная молочная пена.</p></article>
+          <article class="card"><div class="card__row"><h3>Флэт уайт</h3><span class="price">1 500 ₸</span></div><p>Больше кофе, меньше молока — для тех, кто любит крепче.</p></article>
+          <article class="card"><div class="card__row"><h3>Раф лавандовый</h3><span class="price">1 700 ₸</span></div><p>Сливки, ванильный сахар и аромат лаванды.</p></article>
+        </div>
+
+        <div class="panel" id="desserts" role="tabpanel">
+          <article class="card"><div class="card__row"><h3>Круассан с миндалём</h3><span class="price">1 300 ₸</span></div><p>Слоёный, хрустящий, с миндальным кремом.</p></article>
+          <article class="card"><div class="card__row"><h3>Чизкейк Нью-Йорк</h3><span class="price">1 800 ₸</span></div><p>Нежная сливочная текстура на песочной основе.</p></article>
+          <article class="card"><div class="card__row"><h3>Брауни</h3><span class="price">1 200 ₸</span></div><p>Плотный шоколадный, с грецким орехом.</p></article>
+          <article class="card"><div class="card__row"><h3>Медовик</h3><span class="price">1 500 ₸</span></div><p>Тонкие коржи и сметанный крем по семейному рецепту.</p></article>
+        </div>
+
+        <div class="panel" id="tea" role="tabpanel">
+          <article class="card"><div class="card__row"><h3>Чёрный с бергамотом</h3><span class="price">1 000 ₸</span></div><p>Классический эрл грей с цитрусовой ноткой.</p></article>
+          <article class="card"><div class="card__row"><h3>Зелёный жасмин</h3><span class="price">1 100 ₸</span></div><p>Лёгкий, цветочный, освежающий.</p></article>
+          <article class="card"><div class="card__row"><h3>Облепиховый</h3><span class="price">1 400 ₸</span></div><p>Согревающий напиток с мёдом и имбирём.</p></article>
+          <article class="card"><div class="card__row"><h3>Матча-латте</h3><span class="price">1 800 ₸</span></div><p>Японский порошковый чай на молоке на выбор.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Преимущества -->
+    <section class="section" id="features">
+      <div class="container reveal">
+        <h2 class="center">Почему Brew Point</h2>
+        <div class="features">
+          <div class="feature"><span class="icon" aria-hidden="true">☕</span><h3>Своя обжарка</h3><p>Зёрна обжариваем сами, каждая партия свежая.</p></div>
+          <div class="feature"><span class="icon" aria-hidden="true">🥐</span><h3>Выпечка каждый день</h3><p>Десерты готовим утром, без полуфабрикатов.</p></div>
+          <div class="feature"><span class="icon" aria-hidden="true">📶</span><h3>Уют и Wi-Fi</h3><p>Розетки у каждого стола — можно работать часами.</p></div>
+          <div class="feature"><span class="icon" aria-hidden="true">🐾</span><h3>Pet-friendly</h3><p>Приходите с питомцами, для них есть вода и угощения.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Галерея -->
+    <section class="section section--alt" id="gallery">
+      <div class="container reveal">
+        <h2 class="center">Галерея</h2>
+        <div class="gallery">
+          <img src="https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=600&q=80" alt="Чашка кофе на столе" loading="lazy">
+          <img src="https://images.unsplash.com/photo-1447933601403-0c6688de566e?auto=format&fit=crop&w=600&q=80" alt="Кофейные зёрна" loading="lazy">
+          <img src="https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=600&q=80" alt="Зал кофейни" loading="lazy">
+          <img src="https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=600&q=80" alt="Латте-арт" loading="lazy">
+          <img src="https://images.unsplash.com/photo-1514432324607-a09d9b4aefdd?auto=format&fit=crop&w=600&q=80" alt="Приготовление кофе" loading="lazy">
+          <img src="https://images.unsplash.com/photo-1559496417-e7f25cb247f3?auto=format&fit=crop&w=600&q=80" alt="Уютный уголок кофейни" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <!-- Отзывы -->
+    <section class="section" id="reviews">
+      <div class="container reveal">
+        <h2 class="center">Гости о нас</h2>
+        <div class="reviews">
+          <blockquote class="review"><p>«Лучший флэт уайт в городе. Прихожу сюда работать каждую неделю».</p><footer>— Алина, дизайнер</footer></blockquote>
+          <blockquote class="review"><p>«Чизкейк просто невероятный, а персонал очень тёплый и внимательный».</p><footer>— Даулет, студент</footer></blockquote>
+          <blockquote class="review"><p>«Уютно, тихо, вкусно. Отличное место для встреч с друзьями».</p><footer>— Мария, маркетолог</footer></blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- Контакты и бронь -->
+    <section class="section section--alt" id="contacts">
+      <div class="container reveal">
+        <h2 class="center">Контакты и бронирование</h2>
+        <div class="contacts">
+          <div>
+            <address>
+              <p><strong>Адрес:</strong> г. Алматы, ул. Пример, 10</p>
+              <p><strong>Телефон:</strong> <a href="tel:+77001234567">+7 700 123 45 67</a></p>
+              <p><strong>Часы работы:</strong> ежедневно 08:00 — 22:00</p>
+            </address>
+            <iframe class="map" title="Карта: Brew Point"
+              src="https://yandex.ru/map-widget/v1/?ll=76.945465%2C43.238293&z=14&pt=76.945465,43.238293,pm2rdm"
+              loading="lazy" allowfullscreen></iframe>
+          </div>
+
+          <form class="form" id="bookingForm" novalidate>
+            <h3>Забронировать столик</h3>
+            <div class="field"><label for="name">Имя</label><input type="text" id="name" name="name" placeholder="Ваше имя"><small class="error"></small></div>
+            <div class="field"><label for="phone">Телефон</label><input type="tel" id="phone" name="phone" placeholder="+7 700 123 45 67"><small class="error"></small></div>
+            <div class="field-row">
+              <div class="field"><label for="date">Дата</label><input type="date" id="date" name="date"><small class="error"></small></div>
+              <div class="field"><label for="time">Время</label><input type="time" id="time" name="time"><small class="error"></small></div>
+            </div>
+            <button type="submit" class="btn btn--full">Отправить заявку</button>
+            <p class="form__success" id="formSuccess" hidden></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Футер -->
+  <footer class="footer">
+    <div class="container footer__inner">
+      <a href="#home" class="logo">Brew<span>Point</span></a>
+      <p>© <span id="year"></span> Brew Point. Все права защищены.</p>
+    </div>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
