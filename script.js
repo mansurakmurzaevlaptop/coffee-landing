@@ -55,6 +55,8 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   // Адрес Cloudflare Worker, который пересылает брони в Telegram (см. worker.js).
   // Пока строка пустая, бронь сохраняется только в браузере гостя.
   const BOOKING_ENDPOINT = 'https://brewpoint.mansurakmurzaevlaptop.workers.dev';
+  // Демо-режим: часть столиков «занята» случайно (по сиду от даты и времени). На боевом сайте поставь false
+  const SIMULATE_BUSY = true;
 
   // Столики: форма, число мест, расположение; x/y — координаты в системе viewBox схемы (800×560)
   const TABLES = [
@@ -126,6 +128,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   const maxDate = toISO(end);
 
   const state = { date: minDate, time: null, guests: 2, selected: null };
+  const serverBusy = {}; // реальные брони с сервера: { "дата|время": [номера столиков] }
   const firstFreeSlot = () => HOURS.find(h => !isPast(state.date, h)) || HOURS[0];
   state.time = firstFreeSlot();
   const slotKey = () => `${state.date}|${state.time}`;
@@ -177,7 +180,8 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
   /* ---------- Рендер состояния ---------- */
   function render() {
-    const busy = seededBusy();
+    const busy = SIMULATE_BUSY ? seededBusy() : new Set();
+    (serverBusy[slotKey()] || []).forEach(id => busy.add(id));
     const mine = bookings[slotKey()] || {};
     Object.keys(mine).forEach(id => busy.add(Number(id)));
 
@@ -231,7 +235,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     state.date = v;
     if (isPast(state.date, state.time)) state.time = firstFreeSlot();
     state.selected = null;
-    renderSlots(); render();
+    renderSlots(); render(); fetchBusy();
   });
 
   function setGuests(n) {
@@ -301,13 +305,17 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     try {
       for (const [id, b] of Object.entries(bookings[key] || {})) {
         const t = TABLES.find(x => x.id === Number(id));
-        await sendBooking({ action: 'cancel', name: b.name, phone: b.phone, date, time, guests: b.guests, table: t.id, seats: t.seats, place: t.place });
+        if (BOOKING_ENDPOINT && b.token) { // старые брони без токена снимаются только локально
+          try { await sendBooking({ action: 'cancel', date, time, table: t.id, token: b.token }); }
+          catch (err) { if (err.status !== 404) throw err; } // 404: на сервере бронь уже снята
+        }
         delete bookings[key][id]; // убираем только те брони, отмена которых дошла до сервера
         saveBookings();
       }
       delete bookings[key];
       saveBookings();
       render();
+      fetchBusy(date);
     } catch (err) {
       render();
       statusEl.textContent = 'Не удалось отменить бронь. Проверьте интернет и попробуйте ещё раз.';
@@ -376,9 +384,24 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
   // Отправка заявки на сервер; при ошибке выбрасывает исключение
   async function sendBooking(payload) {
-    if (!BOOKING_ENDPOINT) return;
+    if (!BOOKING_ENDPOINT) return {};
     const res = await fetch(BOOKING_ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) { const err = new Error(`HTTP ${res.status}`); err.status = res.status; throw err; }
+    return data;
+  }
+
+  // Реальные брони с сервера (Cloudflare D1) за выбранный день
+  async function fetchBusy(date = state.date) {
+    if (!BOOKING_ENDPOINT) return;
+    try {
+      const res = await fetch(`${BOOKING_ENDPOINT}/busy?date=${date}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const { busy } = await res.json();
+      Object.keys(serverBusy).filter(k => k.startsWith(`${date}|`)).forEach(k => delete serverBusy[k]);
+      Object.entries(busy || {}).forEach(([time, ids]) => { serverBusy[`${date}|${time}`] = ids; });
+      if (date === state.date) render();
+    } catch (e) { /* нет связи: показываем то, что известно локально */ }
   }
 
   const submitBtn = modalForm.querySelector('[type="submit"]');
@@ -395,10 +418,18 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     modalError.hidden = true;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Отправляем…';
+    let token = '';
     try {
-      await sendBooking({ action: 'book', name, phone, date, time, guests, table: t.id, seats: t.seats, place: t.place });
+      ({ token = '' } = await sendBooking({ action: 'book', name, phone, date, time, guests, table: t.id }));
     } catch (err) {
-      modalError.textContent = 'Не удалось отправить бронь. Проверьте интернет и попробуйте ещё раз или позвоните нам.';
+      if (err.status === 409) { // столик успел занять кто-то другой
+        modal.close();
+        fetchBusy(date).then(() => { statusEl.textContent = `Столик №${t.id} только что заняли. Выберите другой.`; });
+        return;
+      }
+      modalError.textContent = err.status === 429
+        ? 'На этот номер уже много активных броней. Позвоните нам.'
+        : 'Не удалось отправить бронь. Проверьте интернет и попробуйте ещё раз или позвоните нам.';
       modalError.hidden = false;
       return;
     } finally {
@@ -408,7 +439,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
     // Успех: столик становится занятым для этого слота
     bookings[key] = bookings[key] || {};
-    bookings[key][t.id] = { name, phone, guests, createdAt: Date.now() };
+    bookings[key][t.id] = { name, phone, guests, token, createdAt: Date.now() };
     saveBookings();
 
     modalDoneText.textContent = `${name}, столик №${t.id} ждёт вас ${prettyDate(date)} в ${time}. Если планы изменятся, позвоните нам.`;
@@ -416,11 +447,15 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     modalDone.hidden = false;
     state.selected = null;
     render();
+    fetchBusy(date);
   });
 
   /* ---------- Старт ---------- */
   renderSlots();
   setGuests(2);
+  fetchBusy();
+  setInterval(() => fetchBusy(), 30000);            // подтягиваем чужие брони
+  window.addEventListener('focus', () => fetchBusy()); // и при возврате на вкладку
 })();
 
 /* ===== Год в футере ===== */
