@@ -54,7 +54,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   const STORAGE_KEY = 'brewpoint:bookings';
   // Адрес Cloudflare Worker, который пересылает брони в Telegram (см. worker.js).
   // Пока строка пустая, бронь сохраняется только в браузере гостя.
-  const BOOKING_ENDPOINT = '';
+  const BOOKING_ENDPOINT = 'https://brewpoint.mansurakmurzaevlaptop.workers.dev';
 
   // Столики: форма, число мест, расположение; x/y — координаты в системе viewBox схемы (800×560)
   const TABLES = [
@@ -293,7 +293,29 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     const t = TABLES.find(x => x.id === state.selected);
     if (t) openModal(t);
   });
-  cancelBtn.addEventListener('click', () => { delete bookings[slotKey()]; saveBookings(); render(); });
+  // Отмена своих броней на выбранный слот: сначала уведомляем сервер, затем освобождаем столики
+  cancelBtn.addEventListener('click', async () => {
+    const key = slotKey(), { date, time } = state;
+    cancelBtn.disabled = true;
+    cancelBtn.textContent = 'Отменяем…';
+    try {
+      for (const [id, b] of Object.entries(bookings[key] || {})) {
+        const t = TABLES.find(x => x.id === Number(id));
+        await sendBooking({ action: 'cancel', name: b.name, phone: b.phone, date, time, guests: b.guests, table: t.id, seats: t.seats, place: t.place });
+        delete bookings[key][id]; // убираем только те брони, отмена которых дошла до сервера
+        saveBookings();
+      }
+      delete bookings[key];
+      saveBookings();
+      render();
+    } catch (err) {
+      render();
+      statusEl.textContent = 'Не удалось отменить бронь. Проверьте интернет и попробуйте ещё раз.';
+    } finally {
+      cancelBtn.disabled = false;
+      cancelBtn.textContent = 'Отменить мои брони';
+    }
+  });
 
   /* ---------- Модальное окно ---------- */
   let modalTable = null;
@@ -374,7 +396,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     submitBtn.disabled = true;
     submitBtn.textContent = 'Отправляем…';
     try {
-      await sendBooking({ name, phone, date, time, guests, table: t.id, seats: t.seats, place: t.place });
+      await sendBooking({ action: 'book', name, phone, date, time, guests, table: t.id, seats: t.seats, place: t.place });
     } catch (err) {
       modalError.textContent = 'Не удалось отправить бронь. Проверьте интернет и попробуйте ещё раз или позвоните нам.';
       modalError.hidden = false;

@@ -24,8 +24,10 @@ export default {
     try { d = await request.json(); } catch (e) { return reply(false, 400); }
 
     // Проверка данных на сервере: фронтенду доверять нельзя
+    const action = d.action || 'book';
     const hour = Number(String(d.time).slice(0, 2));
     const valid =
+      (action === 'book' || action === 'cancel') &&
       typeof d.name === 'string' && d.name.trim().length >= 2 && d.name.length <= 60 &&
       typeof d.phone === 'string' && d.phone.replace(/\D/g, '').length === 11 &&
       /^\d{4}-\d{2}-\d{2}$/.test(d.date) &&
@@ -34,8 +36,9 @@ export default {
       Number.isInteger(d.table) && d.table >= 1 && d.table <= 10;
     if (!valid) return reply(false, 400);
 
+    const title = action === 'cancel' ? '❌ <b>Бронь отменена — Brew Point</b>' : '☕ <b>Новая бронь Brew Point</b>';
     const text =
-      `☕ <b>Новая бронь Brew Point</b>\n\n` +
+      `${title}\n\n` +
       `👤 ${esc(d.name.trim())}\n📞 ${esc(d.phone)}\n` +
       `📅 ${esc(d.date)}, ${esc(d.time)}\n` +
       `🪑 Столик №${d.table} (мест: ${esc(d.seats)}, ${esc(d.place)})\n` +
