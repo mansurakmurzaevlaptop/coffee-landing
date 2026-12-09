@@ -56,7 +56,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   // Пока строка пустая, бронь сохраняется только в браузере гостя.
   const BOOKING_ENDPOINT = 'https://brewpoint.mansurakmurzaevlaptop.workers.dev';
   // Демо-режим: часть столиков «занята» случайно (по сиду от даты и времени). На боевом сайте поставь false
-  const SIMULATE_BUSY = false;
+  const SIMULATE_BUSY = true;
 
   // Столики: форма, число мест, расположение; x/y — координаты в системе viewBox схемы (800×560)
   const TABLES = [
@@ -128,6 +128,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   const maxDate = toISO(end);
 
   const state = { date: minDate, time: null, guests: 2, selected: null };
+  let notice = ''; // временное сообщение о решении администратора
   const serverBusy = {}; // реальные брони с сервера: { "дата|время": [номера столиков] }
   const firstFreeSlot = () => HOURS.find(h => !isPast(state.date, h)) || HOURS[0];
   state.time = firstFreeSlot();
@@ -203,10 +204,14 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     });
 
     const picked = TABLES.find(t => t.id === state.selected);
-    if (picked) statusEl.textContent = `Выбран столик №${picked.id} (${seatsText(picked.seats)}, ${picked.place}) на ${prettyDate(state.date)}, ${state.time}.`;
-    else if (!free) statusEl.textContent = 'На это время все столики заняты — выберите другое время.';
-    else if (!fit) statusEl.textContent = `Для ${guestsText(state.guests)} свободных столиков нет — попробуйте другое время.`;
-    else statusEl.textContent = `Подходящих столиков: ${fit}. Выберите свободный на схеме.`;
+    const myIds = Object.keys(mine);
+    let text;
+    if (picked) text = `Выбран столик №${picked.id} (${seatsText(picked.seats)}, ${picked.place}) на ${prettyDate(state.date)}, ${state.time}.`;
+    else if (myIds.length) text = myIds.map(id => `Ваша бронь: столик №${id} — ${mine[id].status === 'confirmed' ? 'подтверждена ✅' : 'ждёт подтверждения ⏳'}.`).join(' ');
+    else if (!free) text = 'На это время все столики заняты — выберите другое время.';
+    else if (!fit) text = `Для ${guestsText(state.guests)} свободных столиков нет — попробуйте другое время.`;
+    else text = `Подходящих столиков: ${fit}. Выберите свободный на схеме.`;
+    statusEl.textContent = (notice ? `${notice} ` : '') + text;
 
     continueBtn.hidden = !picked;
     cancelBtn.hidden = !Object.keys(mine).length;
@@ -391,6 +396,36 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
     return data;
   }
 
+  function showNotice(msg) {
+    notice = msg;
+    render();
+    setTimeout(() => { if (notice === msg) { notice = ''; render(); } }, 12000);
+  }
+
+  // Узнаём, что решил администратор по броням этого гостя (кнопки в Telegram)
+  async function syncStatuses() {
+    if (!BOOKING_ENDPOINT) return;
+    const open = [];
+    Object.entries(bookings).forEach(([key, tables]) => Object.entries(tables).forEach(([id, b]) => {
+      if (b.token && b.status !== 'confirmed') open.push({ key, id, b });
+    }));
+    if (!open.length) return;
+    try {
+      const { statuses } = await sendBooking({ action: 'status', tokens: open.map(o => o.b.token) });
+      const news = [];
+      open.forEach(({ key, id, b }) => {
+        const st = statuses[b.token], [date, time] = key.split('|');
+        if (st === 'confirmed') { b.status = 'confirmed'; news.push(`Бронь на столик №${id} подтверждена ✅`); }
+        else if (st === 'rejected' || st === 'gone') {
+          delete bookings[key][id];
+          if (!Object.keys(bookings[key]).length) delete bookings[key];
+          if (st === 'rejected') news.push(`Бронь на столик №${id} (${prettyDate(date)}, ${time}) отклонена.`);
+        }
+      });
+      if (news.length || open.some(o => statuses[o.b.token] === 'gone')) { saveBookings(); news.length ? showNotice(news.join(' ')) : render(); }
+    } catch (e) { /* нет связи: проверим при следующем обновлении */ }
+  }
+
   // Реальные брони с сервера (Cloudflare D1) за выбранный день
   async function fetchBusy(date = state.date) {
     if (!BOOKING_ENDPOINT) return;
@@ -439,10 +474,10 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
 
     // Успех: столик становится занятым для этого слота
     bookings[key] = bookings[key] || {};
-    bookings[key][t.id] = { name, phone, guests, token, createdAt: Date.now() };
+    bookings[key][t.id] = { name, phone, guests, token, status: 'pending', createdAt: Date.now() };
     saveBookings();
 
-    modalDoneText.textContent = `${name}, столик №${t.id} ждёт вас ${prettyDate(date)} в ${time}. Если планы изменятся, позвоните нам.`;
+    modalDoneText.textContent = `${name}, заявка на столик №${t.id} (${prettyDate(date)}, ${time}) отправлена. Администратор подтвердит её, статус виден под схемой зала.`;
     modalForm.hidden = true;
     modalDone.hidden = false;
     state.selected = null;
@@ -453,9 +488,10 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   /* ---------- Старт ---------- */
   renderSlots();
   setGuests(2);
-  fetchBusy();
-  setInterval(() => fetchBusy(), 30000);            // подтягиваем чужие брони
-  window.addEventListener('focus', () => fetchBusy()); // и при возврате на вкладку
+  const refresh = () => { fetchBusy(); syncStatuses(); };
+  refresh();
+  setInterval(refresh, 30000);               // подтягиваем чужие брони и решения администратора
+  window.addEventListener('focus', refresh); // и при возврате на вкладку
 })();
 
 /* ===== Год в футере ===== */
