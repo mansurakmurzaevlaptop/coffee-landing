@@ -56,7 +56,7 @@ document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
   // Пока строка пустая, бронь сохраняется только в браузере гостя.
   const BOOKING_ENDPOINT = 'https://brewpoint.mansurakmurzaevlaptop.workers.dev';
   // Демо-режим: часть столиков «занята» случайно (по сиду от даты и времени). На боевом сайте поставь false
-  const SIMULATE_BUSY = true;
+  const SIMULATE_BUSY = false;
 
   // Столики: форма, число мест, расположение; x/y — координаты в системе viewBox схемы (800×560)
   const TABLES = [
